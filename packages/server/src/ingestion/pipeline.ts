@@ -9,6 +9,7 @@ import { processPosition } from "./processPosition.js";
 import { detectFleetSafetyEvents, type PrevSample } from "../safety/fleetSafetyDetector.js";
 import { evaluateGeofence } from "../trip/geofencing.js";
 import { setAtStop, setEnRoute } from "../trip/stateMachine.js";
+import { checkExpectedBoardingAfterDeparture } from "../boarding/exceptions.js";
 import { getRouteByBus } from "../db/repo.js";
 import { bus } from "../events.js";
 
@@ -71,7 +72,10 @@ export function ingestRawPacket(db: DatabaseSync, deviceId: string, packet: RawP
     if (route) {
       const geofenceEvent = evaluateGeofence(route, activeTrip, { lat: packet.lat, lng: packet.lng });
       if (geofenceEvent?.type === "arrived") setAtStop(db, activeTrip.id, geofenceEvent.stop.sequence);
-      else if (geofenceEvent?.type === "departed") setEnRoute(db, activeTrip.id);
+      else if (geofenceEvent?.type === "departed") {
+        setEnRoute(db, activeTrip.id);
+        checkExpectedBoardingAfterDeparture(db, activeTrip.id, geofenceEvent.stop.id, packet.deviceTimestamp);
+      }
     }
 
     const prevSample: PrevSample | null = lastKnown ? { speedKmh: lastKnown.speedKmh ?? 0, timestampMs: lastKnown.timestampMs } : null;
