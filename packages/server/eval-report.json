@@ -1,0 +1,65 @@
+{
+  "generatedAt": "2026-12-03T07:15:11.825Z",
+  "etaSummary": [
+    {
+      "leadMinutes": 5,
+      "sampleCount": 54,
+      "maeMinutes": 11.55,
+      "biasMinutes": 7.06,
+      "basisCounts": {
+        "learned_model": 47,
+        "scheduled_fallback": 7
+      }
+    },
+    {
+      "leadMinutes": 10,
+      "sampleCount": 54,
+      "maeMinutes": 9.64,
+      "biasMinutes": 3.49,
+      "basisCounts": {
+        "learned_model": 47,
+        "scheduled_fallback": 7
+      }
+    },
+    {
+      "leadMinutes": 20,
+      "sampleCount": 54,
+      "maeMinutes": 11.68,
+      "biasMinutes": -1.36,
+      "basisCounts": {
+        "learned_model": 47,
+        "scheduled_fallback": 7
+      }
+    }
+  ],
+  "dataQuality": {
+    "totalPackets": 24,
+    "accepted": 20,
+    "rejected": 4,
+    "correctlyRejectedBad": 4,
+    "totalBadInjected": 4,
+    "correctlyAcceptedGood": 20,
+    "totalGoodInjected": 20
+  },
+  "safetyDetection": {
+    "panicDetected": true,
+    "overSpeedDetected": true,
+    "wrongStopExceptionRaised": true,
+    "boardedAfterEndExceptionRaised": true
+  },
+  "loadTest": {
+    "totalPackets": 200,
+    "deviceCount": 4,
+    "wallClockMs": 12,
+    "packetsPerSecond": 17324,
+    "p50Ms": 0.05,
+    "p95Ms": 0.14,
+    "p99Ms": 0.24,
+    "impliedMaxBusesAt7_5sInterval": 129929
+  },
+  "testSuite": {
+    "numTotalTests": 86,
+    "numPassedTests": 86,
+    "numFailedTests": 0
+  }
+}

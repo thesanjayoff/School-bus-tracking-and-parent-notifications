@@ -67,7 +67,7 @@ describe("learnFromTrip + getLearnedSpeed", () => {
     // leg 2 (stop1 -> stop2) covers real distance, so it's the meaningful one to check.
     learnFromTrip(db, route, "morning", departureIso, stopArrivals, "2026-06-15T07:20:00+05:30");
     learnFromTrip(db, route, "morning", departureIso, stopArrivals, "2026-06-15T07:20:00+05:30");
-    const learned = getLearnedSpeed(db, "r1", "morning", 2, "2026-06-15T07:08:30+05:30");
+    const learned = getLearnedSpeed(db, "r1", "morning", 2, new Date("2026-06-15T07:08:30+05:30").getDay(), 7);
     expect(learned).not.toBeNull();
     expect(learned!.sampleCount).toBe(2);
   });

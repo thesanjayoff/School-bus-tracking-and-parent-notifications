@@ -71,7 +71,8 @@ export function computeEta(db: DatabaseSync, route: Route, trip: Trip, targetSto
     };
   }
 
-  const learned = getLearnedSpeed(db, route.id, trip.shift, targetStop.sequence, now.toISOString());
+  const scheduledHour = Number(scheduledHhmm.split(":")[0]);
+  const learned = getLearnedSpeed(db, route.id, trip.shift, targetStop.sequence, now.getDay(), scheduledHour);
   const adaptation = computeTodayAdaptationFactor(db, otherBusIdsOnRouteToday);
 
   let speedKmh: number;

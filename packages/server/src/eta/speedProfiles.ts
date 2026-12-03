@@ -26,17 +26,22 @@ export function legDistanceMeters(route: Route, fromFraction: number, toFraction
   return Math.abs(toFraction - fromFraction) * total;
 }
 
-function hourBucketOf(iso: string): number {
-  return new Date(iso).getHours();
-}
 function dayOfWeekOf(iso: string): number {
   return new Date(iso).getDay();
 }
 
-export function recordLegSample(db: DatabaseSync, routeId: string, shift: TripShift, legIndex: number, startIso: string, speedKmh: number): void {
+/** Parses the "HH:MM" schedule string into just the hour. Bucketing by the
+ * route's own fixed schedule (rather than by each day's actual, variable
+ * departure/arrival time) keeps a leg's samples in one bucket across many
+ * training days even when real-world traffic shifts its actual timing by
+ * a few minutes — bucketing by actual time fragments samples across hour
+ * boundaries and starves getLearnedSpeed() of the >=2 samples it needs. */
+function scheduledHourOf(hhmm: string): number {
+  return Number(hhmm.split(":")[0]);
+}
+
+export function recordLegSample(db: DatabaseSync, routeId: string, shift: TripShift, legIndex: number, dow: number, hour: number, speedKmh: number): void {
   if (!Number.isFinite(speedKmh) || speedKmh <= 0 || speedKmh > 120) return;
-  const dow = dayOfWeekOf(startIso);
-  const hour = hourBucketOf(startIso);
   const existing = db.prepare(
     `SELECT * FROM learned_speed_profiles WHERE route_id = ? AND shift = ? AND leg_index = ? AND day_of_week = ? AND hour_bucket = ?`,
   ).get(routeId, shift, legIndex, dow, hour) as any;
@@ -59,9 +64,7 @@ export interface LearnedSpeed {
   sampleCount: number;
 }
 
-export function getLearnedSpeed(db: DatabaseSync, routeId: string, shift: TripShift, legIndex: number, atIso: string): LearnedSpeed | null {
-  const dow = dayOfWeekOf(atIso);
-  const hour = hourBucketOf(atIso);
+export function getLearnedSpeed(db: DatabaseSync, routeId: string, shift: TripShift, legIndex: number, dow: number, hour: number): LearnedSpeed | null {
   const row = db.prepare(
     `SELECT * FROM learned_speed_profiles WHERE route_id = ? AND shift = ? AND leg_index = ? AND day_of_week = ? AND hour_bucket = ?`,
   ).get(routeId, shift, legIndex, dow, hour) as any;
@@ -86,6 +89,8 @@ export function learnFromTrip(
 
   let legStartIso = departureIso;
   let legStartFraction = shift === "morning" ? 0 : 1;
+  const stopsBySequence = new Map(route.stops.map((s) => [s.sequence, s]));
+  const dow = dayOfWeekOf(departureIso);
 
   for (const arrival of stopsInShiftOrder) {
     const legIndex = arrival.sequence;
@@ -93,7 +98,9 @@ export function learnFromTrip(
     const distanceMeters = legDistanceMeters(route, legStartFraction, legEndFraction);
     const durationSeconds = Math.max(1, (new Date(arrival.arrivedAtIso).getTime() - new Date(legStartIso).getTime()) / 1000);
     const speedKmh = (distanceMeters / durationSeconds) * 3.6;
-    recordLegSample(db, route.id, shift, legIndex, legStartIso, speedKmh);
+    const stop = stopsBySequence.get(legIndex);
+    const scheduledHhmm = stop ? (shift === "morning" ? stop.scheduledMorningTime : stop.scheduledAfternoonTime) : undefined;
+    if (scheduledHhmm) recordLegSample(db, route.id, shift, legIndex, dow, scheduledHourOf(scheduledHhmm), speedKmh);
     legStartIso = arrival.departedAtIso;
     legStartFraction = legEndFraction;
   }
@@ -103,6 +110,7 @@ export function learnFromTrip(
     const distanceMeters = legDistanceMeters(route, legStartFraction, 1);
     const durationSeconds = Math.max(1, (new Date(arrivalAtSchoolIso).getTime() - new Date(legStartIso).getTime()) / 1000);
     const speedKmh = (distanceMeters / durationSeconds) * 3.6;
-    recordLegSample(db, route.id, shift, finalLegIndex, legStartIso, speedKmh);
+    const lastStop = route.stops[route.stops.length - 1];
+    if (lastStop) recordLegSample(db, route.id, shift, finalLegIndex, dow, scheduledHourOf(lastStop.scheduledMorningTime), speedKmh);
   }
 }
