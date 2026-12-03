@@ -3,7 +3,10 @@ dist/
 build/
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 *.sqlite
+data/device-secrets.json
 .env
 .env.*
 !.env.example

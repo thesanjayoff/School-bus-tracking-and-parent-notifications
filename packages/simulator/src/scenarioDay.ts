@@ -1,6 +1,6 @@
 import type { Child, Route, TripShift, BoardingRecordMethod, SafetyExceptionType } from "@pallivandi/shared";
 import type { SeedBundle } from "./seedData.js";
-import { simulateTrip, type SimPosition, type SimulatedTrip } from "./tripSimulator.js";
+import { simulateTrip, type SimPosition, type SimulatedTrip, type StopArrival } from "./tripSimulator.js";
 import { Rng } from "./rng.js";
 
 export interface GeneratedBoardingEvent {
@@ -30,6 +30,7 @@ export interface GeneratedTripResult {
   weather: SimulatedTrip["weather"];
   faults: SimulatedTrip["faults"];
   positions: SimPosition[];
+  stopArrivals: StopArrival[];
   absentChildIds: string[];
   boardingEvents: GeneratedBoardingEvent[];
   exceptions: GeneratedException[];
@@ -140,6 +141,7 @@ function generateTripForRoute(route: Route, shift: TripShift, serviceDate: strin
     weather: sim.weather,
     faults: sim.faults,
     positions: sim.positions,
+    stopArrivals: sim.stopArrivals,
     absentChildIds,
     boardingEvents,
     exceptions,

@@ -347,6 +347,15 @@ CREATE TABLE IF NOT EXISTS learned_speed_profiles (
   PRIMARY KEY (route_id, shift, leg_index, day_of_week, hour_bucket)
 );
 
+CREATE TABLE IF NOT EXISTS staff_users (
+  id TEXT PRIMARY KEY,
+  school_id TEXT NOT NULL REFERENCES schools(id),
+  name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS retention_runs (
   id TEXT PRIMARY KEY,
   ran_at TEXT NOT NULL,

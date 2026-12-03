@@ -45,6 +45,27 @@ export function consumeOtp(db: DatabaseSync, id: string, atIso: string): void {
   db.prepare(`UPDATE otp_codes SET consumed_at = ? WHERE id = ?`).run(atIso, id);
 }
 
+export interface StaffUser {
+  id: string;
+  schoolId: string;
+  name: string;
+  role: Role;
+  username: string;
+  passwordHash: string;
+}
+
+export function insertStaffUser(db: DatabaseSync, u: StaffUser): void {
+  db.prepare(`INSERT OR REPLACE INTO staff_users (id, school_id, name, role, username, password_hash) VALUES (?, ?, ?, ?, ?, ?)`).run(
+    u.id, u.schoolId, u.name, u.role, u.username, u.passwordHash,
+  );
+}
+
+export function getStaffUserByUsername(db: DatabaseSync, username: string): StaffUser | null {
+  const r = db.prepare(`SELECT * FROM staff_users WHERE username = ?`).get(username) as any;
+  if (!r) return null;
+  return { id: r.id, schoolId: r.school_id, name: r.name, role: r.role, username: r.username, passwordHash: r.password_hash };
+}
+
 export function getOtpRateLimit(db: DatabaseSync, phone: string) {
   return db.prepare(`SELECT * FROM otp_rate_limits WHERE phone = ?`).get(phone) as any;
 }

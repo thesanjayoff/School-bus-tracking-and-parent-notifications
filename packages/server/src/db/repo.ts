@@ -79,6 +79,11 @@ function rowToDriver(r: any): Driver {
   };
 }
 
+export function getDriverByPhone(db: DatabaseSync, phone: string): Driver | null {
+  const r = db.prepare(`SELECT * FROM drivers WHERE phone = ?`).get(phone) as any;
+  return r ? rowToDriver(r) : null;
+}
+
 export function setDriverDeviceBinding(db: DatabaseSync, driverId: string, deviceBindingId: string | null): void {
   db.prepare(`UPDATE drivers SET device_binding_id = ? WHERE id = ?`).run(deviceBindingId, driverId);
 }
@@ -96,6 +101,11 @@ export function listAttendants(db: DatabaseSync, schoolId: string): Attendant[] 
     id: r.id, schoolId: r.school_id, name: r.name, phone: r.phone,
     policeVerificationExpiry: r.police_verification_expiry, deviceBindingId: r.device_binding_id,
   }));
+}
+
+export function getAttendantByPhone(db: DatabaseSync, phone: string): Attendant | null {
+  const r = db.prepare(`SELECT * FROM attendants WHERE phone = ?`).get(phone) as any;
+  return r ? { id: r.id, schoolId: r.school_id, name: r.name, phone: r.phone, policeVerificationExpiry: r.police_verification_expiry, deviceBindingId: r.device_binding_id } : null;
 }
 
 export function setAttendantDeviceBinding(db: DatabaseSync, attendantId: string, deviceBindingId: string | null): void {

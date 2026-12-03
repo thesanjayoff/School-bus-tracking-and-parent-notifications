@@ -87,7 +87,7 @@ export function simulateTrip(route: Route, shift: TripShift, serviceDate: string
   }
   const dropoutAtFraction = faults.flyoverDropout && midFractions.length > 0 ? rng.pick(midFractions) : null;
   const frozenAtFraction = faults.frozenGpsFault && midFractions.length > 0 ? rng.pick(midFractions) : null;
-  const offlineAtFraction = faults.deviceOfflineFault && midFractions.length > 0 ? rng.pick(midFractions) : null;
+  let offlineAtFraction = faults.deviceOfflineFault && midFractions.length > 0 ? rng.pick(midFractions) : null;
   const panicAtFraction = faults.panicEvent ? rng.float(0.2, 0.8) : null;
 
   let cursorTime = new Date(opts.departureIso);
@@ -99,6 +99,7 @@ export function simulateTrip(route: Route, shift: TripShift, serviceDate: string
   let skipUntilFraction: number | null = null;
   let frozenPosition: LatLng | null = null;
   let frozenRemainingTicks = 0;
+  let frozenFaultTriggered = false;
   let mainPowerOn = true;
 
   while (distanceCovered < totalLength) {
@@ -130,7 +131,7 @@ export function simulateTrip(route: Route, shift: TripShift, serviceDate: string
       continue;
     }
 
-    // offline fault: stop emitting entirely for 2-5 minutes
+    // offline fault: stop emitting entirely for 2-5 minutes (fires at most once per trip)
     if (offlineAtFraction !== null && skipUntilFraction === null && fraction >= offlineAtFraction) {
       mainPowerOn = false;
       const offlineSeconds = rng.int(120, 300);
@@ -138,6 +139,7 @@ export function simulateTrip(route: Route, shift: TripShift, serviceDate: string
       const speedForGap = BASE_SPEED_KMH * weatherMultiplier * trafficMultiplier(cursorTime);
       distanceCovered += (speedForGap * 1000) / 3600 * offlineSeconds;
       mainPowerOn = true;
+      offlineAtFraction = null;
       continue;
     }
 
@@ -160,9 +162,10 @@ export function simulateTrip(route: Route, shift: TripShift, serviceDate: string
     const nextPoint = pointAtFraction(path, Math.min(1, fraction + 0.001));
     const headingDeg = Math.atan2(nextPoint[1] - lng, nextPoint[0] - lat) * (180 / Math.PI);
 
-    if (frozenAtFraction !== null && frozenRemainingTicks === 0 && fraction >= frozenAtFraction) {
+    if (frozenAtFraction !== null && !frozenFaultTriggered && fraction >= frozenAtFraction) {
       frozenRemainingTicks = rng.int(8, 20); // frozen for ~1-2 min of ticks
       frozenPosition = [lat, lng];
+      frozenFaultTriggered = true; // fires at most once per trip
     }
     let tag: SimPosition["tag"] | undefined;
     if (frozenRemainingTicks > 0 && frozenPosition) {
