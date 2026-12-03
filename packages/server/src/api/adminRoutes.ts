@@ -49,8 +49,9 @@ export function createAdminRouter(db: DatabaseSync): Router {
     const buses = listBuses(db, schoolId).map((bus) => {
       const device = bus.deviceId ? getDevice(db, bus.deviceId) : null;
       const position = getLatestPositionForBus(db, bus.id);
-      const activeTrip = trips.find((t) => t.busId === bus.id && (t.status === "en_route" || t.status === "at_stop")) ?? null;
-      return { bus, device, position, activeTrip };
+      const busTrips = trips.filter((t) => t.busId === bus.id);
+      const activeTrip = busTrips.find((t) => t.status === "en_route" || t.status === "at_stop") ?? null;
+      return { bus, device, position, activeTrip, todayTrips: busTrips };
     });
     res.json({ buses });
   });
