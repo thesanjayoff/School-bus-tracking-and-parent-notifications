@@ -13,6 +13,11 @@ export function insertSchool(db: DatabaseSync, s: School): void {
   ).run(s.id, s.name, s.timezone, s.contactPhone, s.address, s.dataFiduciaryName, JSON.stringify(s.settings));
 }
 
+export function listSchools(db: DatabaseSync): School[] {
+  const rows = db.prepare(`SELECT * FROM schools`).all() as any[];
+  return rows.map(rowToSchool);
+}
+
 export function getSchool(db: DatabaseSync, id: string): School | null {
   const row = db.prepare(`SELECT * FROM schools WHERE id = ?`).get(id) as any;
   if (!row) return null;
