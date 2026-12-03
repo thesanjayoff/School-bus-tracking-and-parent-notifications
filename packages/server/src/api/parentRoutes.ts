@@ -105,6 +105,15 @@ export function createParentRouter(db: DatabaseSync, _channels: NotificationChan
     res.json({ fieldPolicies: describeFieldPolicies() });
   });
 
+  router.post("/data-deletion-request", (req: AuthedRequest, res) => {
+    // Logged for the school's data-protection officer to action under the
+    // retention/dataExport.ts tooling, rather than an instant self-service
+    // purge — a child's boarding/sweep history may still be load-bearing
+    // for other children's safety record-keeping on the same trip.
+    writeAudit(db, { actorType: "guardian", actorId: req.session!.subjectId, action: "request_deletion", resourceType: "guardian", resourceId: req.session!.subjectId, schoolId: req.session!.schoolId, detail: {} });
+    res.json({ ok: true });
+  });
+
   router.get("/data-export", (req: AuthedRequest, res) => {
     writeAudit(db, { actorType: "guardian", actorId: req.session!.subjectId, action: "export_data", resourceType: "guardian", resourceId: req.session!.subjectId, schoolId: req.session!.schoolId, detail: {} });
     const guardian = getGuardian(db, req.session!.subjectId);
