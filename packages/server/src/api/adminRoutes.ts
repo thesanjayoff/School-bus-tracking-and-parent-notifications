@@ -5,7 +5,7 @@ import {
   listBuses, listRoutes, getBus, getDevice, listChildrenForSchool, listLinksForChild, insertGuardianChildLink,
   revokeLink, insertChild, getSchool,
 } from "../db/repo.js";
-import { listTripsForSchoolAndDate } from "../db/tripRepo.js";
+import { listTripsForSchoolAndDate, getTrip } from "../db/tripRepo.js";
 import { getLatestPositionForBus } from "../db/positionRepo.js";
 import { listOpenExceptions, resolveException, listFleetSafetyEventsForSchool } from "../db/boardingRepo.js";
 import { listAuditLog } from "../db/auditRepo.js";
@@ -15,6 +15,7 @@ import { computeSchoolCompliance } from "../safety/compliance.js";
 import { planRoutes, compareToCurrent, type PlanningStop, type PlanningBus } from "../routePlanning/vrpHeuristic.js";
 import { newId } from "../db/connection.js";
 import { writeAudit } from "../db/auditRepo.js";
+import { runSimulatedTrip, isSimulationRunning } from "../simulatorRunner.js";
 import type { AuthedRequest } from "./context.js";
 import { sendError } from "./context.js";
 
@@ -156,6 +157,26 @@ export function createAdminRouter(db: DatabaseSync): Router {
   router.post("/retention/run", (req: AuthedRequest, res) => {
     if (!requireStaffWrite(req, res)) return;
     res.json({ summary: runRetentionJobs(db) });
+  });
+
+  router.post("/simulator/run-trip/:tripId", (req: AuthedRequest, res) => {
+    if (!requireStaffWrite(req, res)) return;
+    const tripId = req.params.tripId!;
+    const trip = getTrip(db, tripId);
+    if (!trip || trip.schoolId !== req.session!.schoolId) return sendError(res, 404, "not_found");
+    if (isSimulationRunning(tripId)) return sendError(res, 409, "already_running");
+    runSimulatedTrip(db, tripId).catch((err) => console.error("simulator run failed", err));
+    res.json({ ok: true, started: tripId });
+  });
+
+  router.post("/simulator/run-today", (req: AuthedRequest, res) => {
+    if (!requireStaffWrite(req, res)) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const trips = listTripsForSchoolAndDate(db, req.session!.schoolId, today).filter((t) => t.status === "not_started");
+    for (const trip of trips) {
+      runSimulatedTrip(db, trip.id).catch((err) => console.error("simulator run failed", err));
+    }
+    res.json({ ok: true, started: trips.map((t) => t.id) });
   });
 
   router.post("/route-planning/propose", (req: AuthedRequest, res) => {

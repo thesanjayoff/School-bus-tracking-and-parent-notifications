@@ -154,6 +154,15 @@ export function getRouteWithStops(db: DatabaseSync, routeId: string): Route | nu
   };
 }
 
+export function getStop(db: DatabaseSync, stopId: string): Stop | null {
+  const s = db.prepare(`SELECT * FROM stops WHERE id = ?`).get(stopId) as any;
+  if (!s) return null;
+  return {
+    id: s.id, routeId: s.route_id, sequence: s.sequence, name: s.name, lat: s.lat, lng: s.lng,
+    scheduledMorningTime: s.scheduled_morning_time, scheduledAfternoonTime: s.scheduled_afternoon_time,
+  };
+}
+
 export function listStopsForRoute(db: DatabaseSync, routeId: string): Stop[] {
   const rows = db.prepare(`SELECT * FROM stops WHERE route_id = ? ORDER BY sequence`).all(routeId) as any[];
   return rows.map((s) => ({
