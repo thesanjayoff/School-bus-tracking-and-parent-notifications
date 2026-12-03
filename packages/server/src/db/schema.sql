@@ -338,12 +338,13 @@ CREATE INDEX IF NOT EXISTS idx_audit_resource ON audit_log(resource_type, resour
 
 CREATE TABLE IF NOT EXISTS learned_speed_profiles (
   route_id TEXT NOT NULL,
-  segment_index INTEGER NOT NULL,
+  shift TEXT NOT NULL,
+  leg_index INTEGER NOT NULL,
   day_of_week INTEGER NOT NULL,
   hour_bucket INTEGER NOT NULL,
   sample_count INTEGER NOT NULL DEFAULT 0,
   avg_speed_kmh REAL NOT NULL,
-  PRIMARY KEY (route_id, segment_index, day_of_week, hour_bucket)
+  PRIMARY KEY (route_id, shift, leg_index, day_of_week, hour_bucket)
 );
 
 CREATE TABLE IF NOT EXISTS retention_runs (
