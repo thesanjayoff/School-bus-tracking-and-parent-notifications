@@ -200,11 +200,13 @@ under review. You can ask to see or delete your data from the Privacy screen in 
 - **Rate limiting** — per-device packet-rate limiting in the ingestion pipeline.
 - **Spoofing/implausibility detection** — out-of-range coordinates, impossible speed, and
   GPS "teleports" are flagged/rejected; see the data-quality results below.
-- **Parser fuzzing** — `src/ingestion/ais140Parser.test.ts` includes fuzz tests feeding malformed
-  frames at the PV140 parser to confirm it only ever returns a typed `ParseFailure`, never throws.
-  (`PV140` is an original, simplified protocol built from publicly described AIS-140 concepts —
-  see [Limitations](#honest-assumptions--limitations) — so this is validating this repo's own
-  parser against its own malformed input, not a vendor conformance suite.)
+- **Parser fuzzing** — `src/ingestion/ais140Parser.test.ts` includes fuzz tests (2,000 random-byte
+  inputs, 500 mutated-valid-frame inputs) feeding malformed frames at the PV140 parser to confirm
+  it only ever returns a typed `ParseFailure`, never throws. (`PV140` is an original, simplified
+  protocol built from publicly described AIS-140 concepts — see
+  [Limitations](#honest-assumptions--limitations) — so this is validating this repo's own parser
+  against its own malformed input, not a vendor conformance suite.) These run as part of `npm
+  test`, which `.github/workflows/ci.yml` runs on every push once this repository has a remote.
 - **Session/RBAC** — every API route runs behind `requireAuth` and a per-role check; parent routes
   additionally re-check guardian-link status and custody flags on every read, not just at login.
 - **WebSocket subscription hijacking** — specifically tested: a guardian link revoked mid-trip
