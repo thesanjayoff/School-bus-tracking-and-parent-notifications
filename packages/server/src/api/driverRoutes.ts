@@ -2,11 +2,11 @@ import { Router } from "express";
 import type { DatabaseSync } from "node:sqlite";
 import { assertStaffAssignedToTrip, ForbiddenError } from "../auth/rbac.js";
 import { listTripsForSchoolAndDate, getTrip } from "../db/tripRepo.js";
-import { getRouteWithStops, getRouteByBus, listChildrenForBus, getChildByQrToken, getChildByRfid, getDevice } from "../db/repo.js";
+import { getRouteWithStops, getRouteByBus, listChildrenForBus, getChildByQrToken, getChildByRfid, getDevice, getBus } from "../db/repo.js";
 import { recordBoarding, TripNotActiveError, ChildNotFoundError } from "../boarding/boardingService.js";
 import { recordSweep, IncompleteSweepError } from "../boarding/sweep.js";
 import { startTrip, completeTrip, SweepRequiredError, CountMismatchError, cancelTrip } from "../trip/stateMachine.js";
-import { insertFleetSafetyEvent } from "../db/boardingRepo.js";
+import { insertFleetSafetyEvent, listBoardingEventsForTrip } from "../db/boardingRepo.js";
 import { newId } from "../db/connection.js";
 import { writeAudit } from "../db/auditRepo.js";
 import { ingestRawPacket } from "../ingestion/pipeline.js";
@@ -37,7 +37,10 @@ export function createDriverRouter(db: DatabaseSync): Router {
     const trips = listTripsForSchoolAndDate(db, session.schoolId, today).filter(
       (t) => t.driverId === session.subjectId || t.attendantId === session.subjectId || t.substituteDriverId === session.subjectId,
     );
-    const withRoutes = trips.map((t) => ({ trip: t, route: getRouteWithStops(db, t.routeId) }));
+    const withRoutes = trips.map((t) => {
+      const bus = getBus(db, t.busId);
+      return { trip: t, route: getRouteWithStops(db, t.routeId), deviceId: bus?.deviceId ?? null };
+    });
     res.json({ trips: withRoutes });
   });
 
@@ -89,7 +92,8 @@ export function createDriverRouter(db: DatabaseSync): Router {
     const trip = getTrip(db, req.params.tripId!);
     if (!trip) return sendError(res, 404, "not_found");
     const children = listChildrenForBus(db, trip.busId);
-    res.json({ children });
+    const events = listBoardingEventsForTrip(db, trip.id);
+    res.json({ children, events });
   });
 
   router.post("/trips/:tripId/sweep", (req: AuthedRequest, res) => {

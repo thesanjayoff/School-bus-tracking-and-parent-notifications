@@ -1,0 +1,13 @@
+{
+  "name": "Pallivandi — Driver & Attendant",
+  "short_name": "Pallivandi Driver",
+  "description": "Record boarding/drop-off, run trips, and report issues even without signal.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f5",
+  "theme_color": "#1d6f42",
+  "lang": "en",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
