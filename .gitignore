@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+*.db
+*.db-journal
+*.sqlite
+.env
+.env.*
+!.env.example
+coverage/
+.DS_Store
+*.log
+.vite/
+tmp/
+tsconfig.tsbuildinfo

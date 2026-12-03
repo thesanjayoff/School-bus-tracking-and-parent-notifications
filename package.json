@@ -1,0 +1,23 @@
+{
+  "name": "pallivandi",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pallivandi — school bus tracking and parent notification platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w @pallivandi/server",
+    "dev:admin": "npm run dev -w @pallivandi/admin",
+    "dev:parent": "npm run dev -w @pallivandi/parent",
+    "dev:driver": "npm run dev -w @pallivandi/driver",
+    "test": "npm run test -ws --if-present",
+    "build": "npm run build -ws --if-present",
+    "seed": "npm run seed -w @pallivandi/server",
+    "eval": "npm run eval -w @pallivandi/server"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
