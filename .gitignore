@@ -6,7 +6,7 @@ build/
 *.db-shm
 *.db-wal
 *.sqlite
-data/device-secrets.json
+**/data/
 .env
 .env.*
 !.env.example
